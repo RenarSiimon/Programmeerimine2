@@ -11,7 +11,7 @@ namespace KooliProjekt.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class UsersController : ControllerBase
+    public class UsersController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

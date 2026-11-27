@@ -58,6 +58,9 @@ namespace KooliProjekt.Application.Migrations
                     b.Property<int>("AwayTeamGoals")
                         .HasColumnType("int");
 
+                    b.Property<int>("GameId")
+                        .HasColumnType("int");
+
                     b.Property<int>("HomeTeamGoals")
                         .HasColumnType("int");
 
@@ -67,7 +70,14 @@ namespace KooliProjekt.Application.Migrations
                     b.Property<DateTime>("PredictionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("GameId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Predictions");
                 });
@@ -158,6 +168,25 @@ namespace KooliProjekt.Application.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("KooliProjekt.Application.Data.Prediction", b =>
+                {
+                    b.HasOne("KooliProjekt.Application.Data.Game", "Game")
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KooliProjekt.Application.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Game");
+
+                    b.Navigation("User");
                 });
 #pragma warning restore 612, 618
         }

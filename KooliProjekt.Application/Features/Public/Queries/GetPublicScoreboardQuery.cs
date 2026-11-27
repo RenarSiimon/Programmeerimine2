@@ -1,0 +1,48 @@
+using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Infrastructure.Results;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace KooliProjekt.Application.Features.Public.Queries
+{
+    public class GetPublicScoreboardQuery : IRequest<OperationResult<IReadOnlyList<PublicScoreboardDto>>>
+    {
+    }
+
+    public class GetPublicScoreboardQueryHandler : IRequestHandler<GetPublicScoreboardQuery, OperationResult<IReadOnlyList<PublicScoreboardDto>>>
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly IUserProvider _userProvider;
+
+        public GetPublicScoreboardQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        {
+            _context = context;
+            _userProvider = userProvider;
+        }
+
+        public async Task<OperationResult<IReadOnlyList<PublicScoreboardDto>>> Handle(GetPublicScoreboardQuery request, CancellationToken cancellationToken)
+        {
+            if (!_userProvider.UserId().HasValue)
+            {
+                return OperationResult<IReadOnlyList<PublicScoreboardDto>>.Failure("Authentication is required.");
+            }
+
+            var scoreboard = await _context.Scoreboards
+                .OrderBy(score => score.Place)
+                .Select(score => new PublicScoreboardDto
+                {
+                    Id = score.Id,
+                    Place = score.Place,
+                    Points = score.Points
+                })
+                .ToListAsync(cancellationToken);
+
+            return OperationResult<IReadOnlyList<PublicScoreboardDto>>.Success(scoreboard);
+        }
+    }
+}

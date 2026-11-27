@@ -12,7 +12,7 @@ namespace KooliProjekt.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class TeamsController : ControllerBase
+    public class TeamsController : AdminApiBaseController
     {
         private readonly IMediator _mediator;
 

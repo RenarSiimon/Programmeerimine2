@@ -7,6 +7,10 @@ namespace KooliProjekt.Application.Data
     public class Prediction
     {
         public int Id { get; set; }
+        public int UserId { get; set; }
+        public int GameId { get; set; }
+        public User User { get; set; }
+        public Game Game { get; set; }
         public DateTime PredictionTime { get; set; }
         public int HomeTeamGoals { get; set; }
         public int AwayTeamGoals { get; set; }
