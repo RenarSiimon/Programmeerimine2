@@ -1,9 +1,11 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,16 +14,21 @@ namespace KooliProjekt.Application.Features.Public.Queries
 {
     public class GetMyPredictionHistoryQuery : IRequest<OperationResult<IReadOnlyList<PublicPredictionDto>>>
     {
+        public int? GameId { get; set; }
+        public DateTime? PredictionFrom { get; set; }
+        public DateTime? PredictionTo { get; set; }
+        public int? MinPoints { get; set; }
+        public int? MaxPoints { get; set; }
     }
 
     public class GetMyPredictionHistoryQueryHandler : IRequestHandler<GetMyPredictionHistoryQuery, OperationResult<IReadOnlyList<PublicPredictionDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public GetMyPredictionHistoryQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public GetMyPredictionHistoryQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -33,8 +40,21 @@ namespace KooliProjekt.Application.Features.Public.Queries
                 return OperationResult<IReadOnlyList<PublicPredictionDto>>.Failure("Authentication is required.");
             }
 
-            var predictions = await _context.Predictions
-                .Where(prediction => prediction.UserId == userId.Value)
+            if ((request.PredictionFrom.HasValue && request.PredictionTo.HasValue && request.PredictionFrom > request.PredictionTo) ||
+                (request.MinPoints.HasValue && request.MaxPoints.HasValue && request.MinPoints > request.MaxPoints))
+            {
+                return OperationResult<IReadOnlyList<PublicPredictionDto>>.Success(Array.Empty<PublicPredictionDto>());
+            }
+
+            var query = _unitOfWork.Predictions.Get()
+                .Where(prediction => prediction.UserId == userId.Value);
+            if (request.GameId.HasValue) query = query.Where(prediction => prediction.GameId == request.GameId.Value);
+            if (request.PredictionFrom.HasValue) query = query.Where(prediction => prediction.PredictionTime >= request.PredictionFrom.Value);
+            if (request.PredictionTo.HasValue) query = query.Where(prediction => prediction.PredictionTime <= request.PredictionTo.Value);
+            if (request.MinPoints.HasValue) query = query.Where(prediction => prediction.Points >= request.MinPoints.Value);
+            if (request.MaxPoints.HasValue) query = query.Where(prediction => prediction.Points <= request.MaxPoints.Value);
+
+            var predictions = await query
                 .OrderByDescending(prediction => prediction.PredictionTime)
                 .Select(prediction => new PublicPredictionDto
                 {

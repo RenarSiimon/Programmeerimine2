@@ -10,5 +10,17 @@ namespace KooliProjekt.Application.Infrastructure.Paging
         {
             Results = new List<T>();
         }
+
+        public static PagedResult<T> Empty(int pageIndex = 1, int pageSize = 0)
+        {
+            return new PagedResult<T>
+            {
+                PageIndex = pageIndex,
+                PageSize = pageSize,
+                TotalCount = 0,
+                TotalPages = 0,
+                Results = new List<T>()
+            };
+        }
     }
 }

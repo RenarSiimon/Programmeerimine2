@@ -26,27 +26,27 @@ namespace KooliProjekt.WebAPI.Controllers
         }
 
         [HttpGet("tournaments")]
-        public async Task<IActionResult> Tournaments(CancellationToken cancellationToken)
+        public async Task<IActionResult> Tournaments([FromQuery] GetAvailableTournamentsQuery query, CancellationToken cancellationToken)
         {
-            return Result(await _mediator.Send(new GetAvailableTournamentsQuery(), cancellationToken));
+            return Result(await _mediator.Send(query, cancellationToken));
         }
 
         [HttpGet("games")]
-        public async Task<IActionResult> Games(CancellationToken cancellationToken)
+        public async Task<IActionResult> Games([FromQuery] GetPublicGamesQuery query, CancellationToken cancellationToken)
         {
-            return Result(await _mediator.Send(new GetPublicGamesQuery(), cancellationToken));
+            return Result(await _mediator.Send(query, cancellationToken));
         }
 
         [HttpGet("teams")]
-        public async Task<IActionResult> Teams(CancellationToken cancellationToken)
+        public async Task<IActionResult> Teams([FromQuery] GetPublicTeamsQuery query, CancellationToken cancellationToken)
         {
-            return Result(await _mediator.Send(new GetPublicTeamsQuery(), cancellationToken));
+            return Result(await _mediator.Send(query, cancellationToken));
         }
 
         [HttpGet("scoreboard")]
-        public async Task<IActionResult> Scoreboard(CancellationToken cancellationToken)
+        public async Task<IActionResult> Scoreboard([FromQuery] GetPublicScoreboardQuery query, CancellationToken cancellationToken)
         {
-            return Result(await _mediator.Send(new GetPublicScoreboardQuery(), cancellationToken));
+            return Result(await _mediator.Send(query, cancellationToken));
         }
 
         [HttpGet("me")]
@@ -62,9 +62,9 @@ namespace KooliProjekt.WebAPI.Controllers
         }
 
         [HttpGet("me/predictions")]
-        public async Task<IActionResult> PredictionHistory(CancellationToken cancellationToken)
+        public async Task<IActionResult> PredictionHistory([FromQuery] GetMyPredictionHistoryQuery query, CancellationToken cancellationToken)
         {
-            return Result(await _mediator.Send(new GetMyPredictionHistoryQuery(), cancellationToken));
+            return Result(await _mediator.Send(query, cancellationToken));
         }
 
         [HttpGet("me/predictions/stats")]
