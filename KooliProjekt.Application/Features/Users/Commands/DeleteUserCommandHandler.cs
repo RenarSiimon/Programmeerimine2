@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,23 +9,23 @@ namespace KooliProjekt.Application.Features.Users.Commands
 {
     public class DeleteUserCommandHandler : IRequestHandler<DeleteUserCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public DeleteUserCommandHandler(ApplicationDbContext context)
+        public DeleteUserCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult> Handle(DeleteUserCommand request, CancellationToken cancellationToken)
         {
-            var user = await _context.Users.FindAsync(new object[] { request.Id }, cancellationToken);
+            var user = await _unitOfWork.Users.GetByIdAsync(request.Id, cancellationToken);
             if (user == null)
             {
                 return OperationResult.NotFound("User not found");
             }
 
-            _context.Users.Remove(user);
-            await _context.SaveChangesAsync(cancellationToken);
+            _unitOfWork.Users.Remove(user);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult.Success();
         }

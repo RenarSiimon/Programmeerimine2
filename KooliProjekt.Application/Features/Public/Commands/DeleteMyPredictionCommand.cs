@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -15,12 +16,12 @@ namespace KooliProjekt.Application.Features.Public.Commands
 
     public class DeleteMyPredictionCommandHandler : IRequestHandler<DeleteMyPredictionCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public DeleteMyPredictionCommandHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public DeleteMyPredictionCommandHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -32,21 +33,21 @@ namespace KooliProjekt.Application.Features.Public.Commands
                 return OperationResult.Failure("Authentication is required.");
             }
 
-            var prediction = await _context.Predictions
-                .Include(item => item.Game)
+            var prediction = await _unitOfWork.Predictions.Get()
                 .FirstOrDefaultAsync(item => item.Id == request.Id && item.UserId == userId.Value, cancellationToken);
             if (prediction == null)
             {
                 return OperationResult.NotFound("Prediction not found.");
             }
 
-            if (prediction.Game != null && prediction.Game.StartTime <= System.DateTime.UtcNow)
+            var game = await _unitOfWork.Games.GetByIdAsync(prediction.GameId, cancellationToken);
+            if (game != null && game.StartTime <= System.DateTime.UtcNow)
             {
                 return OperationResult.Failure("Predictions cannot be cancelled after the game has started.");
             }
 
-            _context.Predictions.Remove(prediction);
-            await _context.SaveChangesAsync(cancellationToken);
+            _unitOfWork.Predictions.Remove(prediction);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return OperationResult.Success();
         }
     }

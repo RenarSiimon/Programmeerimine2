@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Infrastructure.Paging;
 using System.Linq;
@@ -17,16 +18,16 @@ namespace KooliProjekt.Application.Features.Users.Queries
 
     public class GetUserDetailsQueryHandler : IRequestHandler<GetUserDetailsQuery, OperationResult<UserDto>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public GetUserDetailsQueryHandler(ApplicationDbContext context)
+        public GetUserDetailsQueryHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<UserDto>> Handle(GetUserDetailsQuery request, CancellationToken cancellationToken)
         {
-            var entity = await _context.Users
+            var entity = await _unitOfWork.Users.Get()
                 .Where(u => u.Id == request.Id)
                 .Select(u => new UserDto
                 {

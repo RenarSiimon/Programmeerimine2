@@ -1,6 +1,7 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure.Files;
 using KooliProjekt.Application.Infrastructure.Results;
+using KooliProjekt.Application.Data.Repositories;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
@@ -16,18 +17,18 @@ namespace KooliProjekt.Application.Features.Teams.Queries
 
     public class ListFilesQueryHandler : IRequestHandler<ListFilesQuery, OperationResult<IReadOnlyList<FileDescriptor>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IFileClient _fileClient;
 
-        public ListFilesQueryHandler(ApplicationDbContext context, IFileClient fileClient)
+        public ListFilesQueryHandler(IUnitOfWork unitOfWork, IFileClient fileClient)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _fileClient = fileClient;
         }
 
         public async Task<OperationResult<IReadOnlyList<FileDescriptor>>> Handle(ListFilesQuery request, CancellationToken cancellationToken)
         {
-            if (!await _context.Teams.AnyAsync(team => team.Id == request.TeamId, cancellationToken))
+            if (!await _unitOfWork.Teams.Get().AnyAsync(team => team.Id == request.TeamId, cancellationToken))
             {
                 return OperationResult<IReadOnlyList<FileDescriptor>>.NotFound("Team not found.");
             }

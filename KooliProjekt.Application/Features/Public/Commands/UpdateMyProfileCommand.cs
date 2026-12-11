@@ -2,6 +2,7 @@ using KooliProjekt.Application.Authentication;
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Results;
+using KooliProjekt.Application.Data.Repositories;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -19,12 +20,12 @@ namespace KooliProjekt.Application.Features.Public.Commands
 
     public class UpdateMyProfileCommandHandler : IRequestHandler<UpdateMyProfileCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public UpdateMyProfileCommandHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public UpdateMyProfileCommandHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -36,13 +37,13 @@ namespace KooliProjekt.Application.Features.Public.Commands
                 return OperationResult.Failure("Authentication is required.");
             }
 
-            var user = await _context.Users.FindAsync(new object[] { userId.Value }, cancellationToken);
+            var user = await _unitOfWork.Users.GetByIdAsync(userId.Value, cancellationToken);
             if (user == null)
             {
                 return OperationResult.NotFound("User not found.");
             }
 
-            if (await _context.Users.AnyAsync(other => other.Id != user.Id && (other.Username == request.Username || other.Email == request.Email), cancellationToken))
+            if (await _unitOfWork.Users.Get().AnyAsync(other => other.Id != user.Id && (other.Username == request.Username || other.Email == request.Email), cancellationToken))
             {
                 return OperationResult.Failure("Username or email is already in use.");
             }
@@ -54,7 +55,7 @@ namespace KooliProjekt.Application.Features.Public.Commands
                 user.Password = PasswordHelper.Hash(request.NewPassword);
             }
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return OperationResult.Success();
         }
     }

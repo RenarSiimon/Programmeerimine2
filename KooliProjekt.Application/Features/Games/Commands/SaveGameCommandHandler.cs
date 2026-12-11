@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,11 +10,11 @@ namespace KooliProjekt.Application.Features.Games.Commands
 {
     public class SaveGameCommandHandler : IRequestHandler<SaveGameCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SaveGameCommandHandler(ApplicationDbContext context)
+        public SaveGameCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<int>> Handle(SaveGameCommand request, CancellationToken cancellationToken)
@@ -23,11 +24,11 @@ namespace KooliProjekt.Application.Features.Games.Commands
             if (request.Id == 0)
             {
                 game = new Game();
-                _context.Games.Add(game);
+                _unitOfWork.Games.Add(game);
             }
             else
             {
-                game = await _context.Games.FindAsync(new object[] { request.Id }, cancellationToken);
+                game = await _unitOfWork.Games.GetByIdAsync(request.Id, cancellationToken);
                 if (game == null)
                 {
                     return OperationResult<int>.NotFound("Game not found");
@@ -38,7 +39,7 @@ namespace KooliProjekt.Application.Features.Games.Commands
             game.HomeTeamGoals = request.HomeTeamGoals;
             game.AwayTeamGoals = request.AwayTeamGoals;
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult<int>.Success(game.Id);
         }

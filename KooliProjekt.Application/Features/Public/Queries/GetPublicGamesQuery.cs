@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,12 +17,12 @@ namespace KooliProjekt.Application.Features.Public.Queries
 
     public class GetPublicGamesQueryHandler : IRequestHandler<GetPublicGamesQuery, OperationResult<IReadOnlyList<PublicGameDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public GetPublicGamesQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public GetPublicGamesQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -32,7 +33,7 @@ namespace KooliProjekt.Application.Features.Public.Queries
                 return OperationResult<IReadOnlyList<PublicGameDto>>.Failure("Authentication is required.");
             }
 
-            var games = await _context.Games
+            var games = await _unitOfWork.Games.Get()
                 .OrderBy(game => game.StartTime)
                 .Select(game => new PublicGameDto
                 {

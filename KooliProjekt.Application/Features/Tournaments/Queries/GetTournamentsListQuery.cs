@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Infrastructure.Paging;
@@ -20,16 +21,16 @@ namespace KooliProjekt.Application.Features.Tournaments.Queries
 
     public class GetTournamentsListQueryHandler : IRequestHandler<GetTournamentsListQuery, OperationResult<PagedResult<TournamentDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public GetTournamentsListQueryHandler(ApplicationDbContext context)
+        public GetTournamentsListQueryHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<PagedResult<TournamentDto>>> Handle(GetTournamentsListQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Tournaments.AsQueryable();
+            var query = _unitOfWork.Tournaments.Get();
             var pagedEntities = await query.ToPagedResultAsync(request.Page, request.PageSize, cancellationToken);
 
             var pagedResultDto = new PagedResult<TournamentDto>

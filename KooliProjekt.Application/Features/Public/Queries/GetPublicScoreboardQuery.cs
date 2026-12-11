@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,12 +17,12 @@ namespace KooliProjekt.Application.Features.Public.Queries
 
     public class GetPublicScoreboardQueryHandler : IRequestHandler<GetPublicScoreboardQuery, OperationResult<IReadOnlyList<PublicScoreboardDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public GetPublicScoreboardQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public GetPublicScoreboardQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -32,7 +33,7 @@ namespace KooliProjekt.Application.Features.Public.Queries
                 return OperationResult<IReadOnlyList<PublicScoreboardDto>>.Failure("Authentication is required.");
             }
 
-            var scoreboard = await _context.Scoreboards
+            var scoreboard = await _unitOfWork.Scoreboards.Get()
                 .OrderBy(score => score.Place)
                 .Select(score => new PublicScoreboardDto
                 {

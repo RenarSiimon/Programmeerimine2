@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,23 +9,23 @@ namespace KooliProjekt.Application.Features.Prediction.Commands
 {
     public class DeletePredictionCommandHandler : IRequestHandler<DeletePredictionCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public DeletePredictionCommandHandler(ApplicationDbContext context)
+        public DeletePredictionCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult> Handle(DeletePredictionCommand request, CancellationToken cancellationToken)
         {
-            var prediction = await _context.Predictions.FindAsync(new object[] { request.Id }, cancellationToken);
+            var prediction = await _unitOfWork.Predictions.GetByIdAsync(request.Id, cancellationToken);
             if (prediction == null)
             {
                 return OperationResult.NotFound("Prediction not found");
             }
 
-            _context.Predictions.Remove(prediction);
-            await _context.SaveChangesAsync(cancellationToken);
+            _unitOfWork.Predictions.Remove(prediction);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult.Success();
         }

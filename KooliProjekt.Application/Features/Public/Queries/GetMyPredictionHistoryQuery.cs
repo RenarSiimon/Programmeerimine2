@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,12 +17,12 @@ namespace KooliProjekt.Application.Features.Public.Queries
 
     public class GetMyPredictionHistoryQueryHandler : IRequestHandler<GetMyPredictionHistoryQuery, OperationResult<IReadOnlyList<PublicPredictionDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public GetMyPredictionHistoryQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public GetMyPredictionHistoryQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -33,7 +34,7 @@ namespace KooliProjekt.Application.Features.Public.Queries
                 return OperationResult<IReadOnlyList<PublicPredictionDto>>.Failure("Authentication is required.");
             }
 
-            var predictions = await _context.Predictions
+            var predictions = await _unitOfWork.Predictions.Get()
                 .Where(prediction => prediction.UserId == userId.Value)
                 .OrderByDescending(prediction => prediction.PredictionTime)
                 .Select(prediction => new PublicPredictionDto

@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Infrastructure.Paging;
 using System.Linq;
@@ -17,16 +18,16 @@ namespace KooliProjekt.Application.Features.Prediction.Queries
 
     public class GetPredictionDetailsQueryHandler : IRequestHandler<GetPredictionDetailsQuery, OperationResult<PredictionDto>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public GetPredictionDetailsQueryHandler(ApplicationDbContext context)
+        public GetPredictionDetailsQueryHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<PredictionDto>> Handle(GetPredictionDetailsQuery request, CancellationToken cancellationToken)
         {
-            var entity = await _context.Predictions
+            var entity = await _unitOfWork.Predictions.Get()
                 .Where(p => p.Id == request.Id)
                 .Select(p => new PredictionDto
                 {

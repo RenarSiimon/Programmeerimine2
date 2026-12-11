@@ -1,6 +1,7 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
 using KooliProjekt.Application.Infrastructure.Results;
+using KooliProjekt.Application.Data.Repositories;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -20,12 +21,12 @@ namespace KooliProjekt.Application.Features.Public.Commands
 
     public class SubmitPredictionCommandHandler : IRequestHandler<SubmitPredictionCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public SubmitPredictionCommandHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public SubmitPredictionCommandHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -37,7 +38,7 @@ namespace KooliProjekt.Application.Features.Public.Commands
                 return OperationResult<int>.Failure("Authentication is required.");
             }
 
-            var game = await _context.Games.FirstOrDefaultAsync(item => item.Id == request.GameId, cancellationToken);
+            var game = await _unitOfWork.Games.GetByIdAsync(request.GameId, cancellationToken);
             if (game == null)
             {
                 return OperationResult<int>.NotFound("Game not found.");
@@ -51,7 +52,7 @@ namespace KooliProjekt.Application.Features.Public.Commands
             Data.Prediction prediction;
             if (request.Id == 0)
             {
-                if (await _context.Predictions.AnyAsync(item => item.UserId == userId.Value && item.GameId == request.GameId, cancellationToken))
+                if (await _unitOfWork.Predictions.Get().AnyAsync(item => item.UserId == userId.Value && item.GameId == request.GameId, cancellationToken))
                 {
                     return OperationResult<int>.Failure("You already have a prediction for this game.");
                 }
@@ -63,11 +64,11 @@ namespace KooliProjekt.Application.Features.Public.Commands
                     PredictionTime = DateTime.UtcNow,
                     Points = 0
                 };
-                _context.Predictions.Add(prediction);
+                _unitOfWork.Predictions.Add(prediction);
             }
             else
             {
-                prediction = await _context.Predictions.FirstOrDefaultAsync(item => item.Id == request.Id && item.UserId == userId.Value, cancellationToken);
+                prediction = await _unitOfWork.Predictions.Get().FirstOrDefaultAsync(item => item.Id == request.Id && item.UserId == userId.Value, cancellationToken);
                 if (prediction == null)
                 {
                     return OperationResult<int>.NotFound("Prediction not found.");
@@ -83,7 +84,7 @@ namespace KooliProjekt.Application.Features.Public.Commands
 
             prediction.HomeTeamGoals = request.HomeTeamGoals;
             prediction.AwayTeamGoals = request.AwayTeamGoals;
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return OperationResult<int>.Success(prediction.Id);
         }
     }

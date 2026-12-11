@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,11 +10,11 @@ namespace KooliProjekt.Application.Features.Teams.Commands
 {
     public class SaveTeamCommandHandler : IRequestHandler<SaveTeamCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SaveTeamCommandHandler(ApplicationDbContext context)
+        public SaveTeamCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<int>> Handle(SaveTeamCommand request, CancellationToken cancellationToken)
@@ -23,11 +24,11 @@ namespace KooliProjekt.Application.Features.Teams.Commands
             if (request.Id == 0)
             {
                 team = new Team();
-                _context.Teams.Add(team);
+                _unitOfWork.Teams.Add(team);
             }
             else
             {
-                team = await _context.Teams.FindAsync(new object[] { request.Id }, cancellationToken);
+                team = await _unitOfWork.Teams.GetByIdAsync(request.Id, cancellationToken);
                 if (team == null)
                 {
                     return OperationResult<int>.NotFound("Team not found");
@@ -36,7 +37,7 @@ namespace KooliProjekt.Application.Features.Teams.Commands
 
             team.Name = request.Name;
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult<int>.Success(team.Id);
         }

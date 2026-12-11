@@ -1,6 +1,7 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Authentication;
 using KooliProjekt.Application.Infrastructure.Results;
+using KooliProjekt.Application.Data.Repositories;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -18,16 +19,16 @@ namespace KooliProjekt.Application.Features.Public.Commands
 
     public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public RegisterUserCommandHandler(ApplicationDbContext context)
+        public RegisterUserCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<int>> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
         {
-            if (await _context.Users.AnyAsync(user => user.Username == request.Username || user.Email == request.Email, cancellationToken))
+            if (await _unitOfWork.Users.Get().AnyAsync(user => user.Username == request.Username || user.Email == request.Email, cancellationToken))
             {
                 return OperationResult<int>.Failure("Username or email is already in use.");
             }
@@ -41,8 +42,8 @@ namespace KooliProjekt.Application.Features.Public.Commands
                 Role = Role.USER
             };
 
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync(cancellationToken);
+            _unitOfWork.Users.Add(user);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return OperationResult<int>.Success(user.Id);
         }
     }

@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -15,12 +16,12 @@ namespace KooliProjekt.Application.Features.Public.Queries
 
     public class GetMyProfileQueryHandler : IRequestHandler<GetMyProfileQuery, OperationResult<PublicUserProfileDto>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public GetMyProfileQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public GetMyProfileQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -32,7 +33,7 @@ namespace KooliProjekt.Application.Features.Public.Queries
                 return OperationResult<PublicUserProfileDto>.Failure("Authentication is required.");
             }
 
-            var profile = await _context.Users
+            var profile = await _unitOfWork.Users.Get()
                 .Where(user => user.Id == userId.Value)
                 .Select(user => new PublicUserProfileDto
                 {

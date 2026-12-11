@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,11 +10,11 @@ namespace KooliProjekt.Application.Features.Prediction.Commands
 {
     public class SavePredictionCommandHandler : IRequestHandler<SavePredictionCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SavePredictionCommandHandler(ApplicationDbContext context)
+        public SavePredictionCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<int>> Handle(SavePredictionCommand request, CancellationToken cancellationToken)
@@ -23,11 +24,11 @@ namespace KooliProjekt.Application.Features.Prediction.Commands
             if (request.Id == 0)
             {
                 prediction = new Data.Prediction();
-                _context.Predictions.Add(prediction);
+                _unitOfWork.Predictions.Add(prediction);
             }
             else
             {
-                prediction = await _context.Predictions.FindAsync(new object[] { request.Id }, cancellationToken);
+                prediction = await _unitOfWork.Predictions.GetByIdAsync(request.Id, cancellationToken);
                 if (prediction == null)
                 {
                     return OperationResult<int>.NotFound("Prediction not found");
@@ -39,7 +40,7 @@ namespace KooliProjekt.Application.Features.Prediction.Commands
             prediction.AwayTeamGoals = request.AwayTeamGoals;
             prediction.Points = request.Points;
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult<int>.Success(prediction.Id);
         }

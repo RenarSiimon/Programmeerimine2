@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Infrastructure.Paging;
@@ -20,16 +21,16 @@ namespace KooliProjekt.Application.Features.Users.Queries
 
     public class GetUsersListQueryHandler : IRequestHandler<GetUsersListQuery, OperationResult<PagedResult<UserDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public GetUsersListQueryHandler(ApplicationDbContext context)
+        public GetUsersListQueryHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<PagedResult<UserDto>>> Handle(GetUsersListQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Users.AsQueryable();
+            var query = _unitOfWork.Users.Get();
             var pagedEntities = await query.ToPagedResultAsync(request.Page, request.PageSize, cancellationToken);
 
             var pagedResultDto = new PagedResult<UserDto>

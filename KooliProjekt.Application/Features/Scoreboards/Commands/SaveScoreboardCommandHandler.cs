@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,11 +10,11 @@ namespace KooliProjekt.Application.Features.Scoreboards.Commands
 {
     public class SaveScoreboardCommandHandler : IRequestHandler<SaveScoreboardCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SaveScoreboardCommandHandler(ApplicationDbContext context)
+        public SaveScoreboardCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<int>> Handle(SaveScoreboardCommand request, CancellationToken cancellationToken)
@@ -23,11 +24,11 @@ namespace KooliProjekt.Application.Features.Scoreboards.Commands
             if (request.Id == 0)
             {
                 scoreboard = new Scoreboard();
-                _context.Scoreboards.Add(scoreboard);
+                _unitOfWork.Scoreboards.Add(scoreboard);
             }
             else
             {
-                scoreboard = await _context.Scoreboards.FindAsync(new object[] { request.Id }, cancellationToken);
+                scoreboard = await _unitOfWork.Scoreboards.GetByIdAsync(request.Id, cancellationToken);
                 if (scoreboard == null)
                 {
                     return OperationResult<int>.NotFound("Scoreboard not found");
@@ -37,7 +38,7 @@ namespace KooliProjekt.Application.Features.Scoreboards.Commands
             scoreboard.Place = request.Place;
             scoreboard.Points = request.Points;
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult<int>.Success(scoreboard.Id);
         }

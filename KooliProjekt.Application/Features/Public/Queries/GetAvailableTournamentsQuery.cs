@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -17,12 +18,12 @@ namespace KooliProjekt.Application.Features.Public.Queries
 
     public class GetAvailableTournamentsQueryHandler : IRequestHandler<GetAvailableTournamentsQuery, OperationResult<IReadOnlyList<PublicTournamentDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public GetAvailableTournamentsQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public GetAvailableTournamentsQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -33,7 +34,7 @@ namespace KooliProjekt.Application.Features.Public.Queries
                 return OperationResult<IReadOnlyList<PublicTournamentDto>>.Failure("Authentication is required.");
             }
 
-            var tournaments = await _context.Tournaments
+            var tournaments = await _unitOfWork.Tournaments.Get()
                 .Where(tournament => tournament.EndDate >= DateTime.UtcNow)
                 .OrderBy(tournament => tournament.StartDate)
                 .Select(tournament => new PublicTournamentDto

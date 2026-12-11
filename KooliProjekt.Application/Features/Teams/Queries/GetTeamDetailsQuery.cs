@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Dto;
 using System.Linq;
@@ -16,16 +17,16 @@ namespace KooliProjekt.Application.Features.Teams.Queries
 
     public class GetTeamDetailsQueryHandler : IRequestHandler<GetTeamDetailsQuery, OperationResult<TeamDto>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public GetTeamDetailsQueryHandler(ApplicationDbContext context)
+        public GetTeamDetailsQueryHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<TeamDto>> Handle(GetTeamDetailsQuery request, CancellationToken cancellationToken)
         {
-            var entity = await _context.Teams
+            var entity = await _unitOfWork.Teams.Get()
                 .Where(t => t.Id == request.Id)
                 .Select(t => new TeamDto
                 {

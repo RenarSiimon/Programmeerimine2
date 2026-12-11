@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,11 +10,11 @@ namespace KooliProjekt.Application.Features.Users.Commands
 {
     public class SaveUserCommandHandler : IRequestHandler<SaveUserCommand, OperationResult<int>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public SaveUserCommandHandler(ApplicationDbContext context)
+        public SaveUserCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<int>> Handle(SaveUserCommand request, CancellationToken cancellationToken)
@@ -23,11 +24,11 @@ namespace KooliProjekt.Application.Features.Users.Commands
             if (request.Id == 0)
             {
                 user = new User();
-                _context.Users.Add(user);
+                _unitOfWork.Users.Add(user);
             }
             else
             {
-                user = await _context.Users.FindAsync(new object[] { request.Id }, cancellationToken);
+                user = await _unitOfWork.Users.GetByIdAsync(request.Id, cancellationToken);
                 if (user == null)
                 {
                     return OperationResult<int>.NotFound("User not found");
@@ -37,7 +38,7 @@ namespace KooliProjekt.Application.Features.Users.Commands
             user.Username = request.Username;
             user.IsAdmin = request.IsAdmin;
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult<int>.Success(user.Id);
         }

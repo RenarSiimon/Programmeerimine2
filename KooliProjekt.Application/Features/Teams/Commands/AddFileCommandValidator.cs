@@ -1,5 +1,6 @@
 using FluentValidation;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -12,11 +13,11 @@ namespace KooliProjekt.Application.Features.Teams.Commands
     {
         private const long MaximumFileSize = 5 * 1024 * 1024;
 
-        public AddFileCommandValidator(ApplicationDbContext context)
+        public AddFileCommandValidator(IUnitOfWork unitOfWork)
         {
             RuleFor(command => command.TeamId)
                 .GreaterThan(0)
-                .MustAsync((teamId, cancellationToken) => TeamExistsAsync(context, teamId, cancellationToken))
+                .MustAsync((teamId, cancellationToken) => TeamExistsAsync(unitOfWork, teamId, cancellationToken))
                 .WithMessage("Team not found.");
 
             RuleFor(command => command.File)
@@ -28,9 +29,9 @@ namespace KooliProjekt.Application.Features.Teams.Commands
                 .WithMessage("The file must have a valid name.");
         }
 
-        private static Task<bool> TeamExistsAsync(ApplicationDbContext context, int teamId, CancellationToken cancellationToken)
+        private static Task<bool> TeamExistsAsync(IUnitOfWork unitOfWork, int teamId, CancellationToken cancellationToken)
         {
-            return context.Teams.AnyAsync(team => team.Id == teamId, cancellationToken);
+            return unitOfWork.Teams.Get().AnyAsync(team => team.Id == teamId, cancellationToken);
         }
 
         private static bool HasFileName(IFormFile file)

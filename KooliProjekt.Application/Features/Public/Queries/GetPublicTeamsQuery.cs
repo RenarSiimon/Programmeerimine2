@@ -1,5 +1,6 @@
 using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Infrastructure;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,12 +17,12 @@ namespace KooliProjekt.Application.Features.Public.Queries
 
     public class GetPublicTeamsQueryHandler : IRequestHandler<GetPublicTeamsQuery, OperationResult<IReadOnlyList<PublicTeamDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IUserProvider _userProvider;
 
-        public GetPublicTeamsQueryHandler(ApplicationDbContext context, IUserProvider userProvider)
+        public GetPublicTeamsQueryHandler(IUnitOfWork unitOfWork, IUserProvider userProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
             _userProvider = userProvider;
         }
 
@@ -32,7 +33,7 @@ namespace KooliProjekt.Application.Features.Public.Queries
                 return OperationResult<IReadOnlyList<PublicTeamDto>>.Failure("Authentication is required.");
             }
 
-            var teams = await _context.Teams
+            var teams = await _unitOfWork.Teams.Get()
                 .OrderBy(team => team.Name)
                 .Select(team => new PublicTeamDto
                 {

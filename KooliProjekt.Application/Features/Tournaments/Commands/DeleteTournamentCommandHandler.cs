@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,23 +9,23 @@ namespace KooliProjekt.Application.Features.Tournaments.Commands
 {
     public class DeleteTournamentCommandHandler : IRequestHandler<DeleteTournamentCommand, OperationResult>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public DeleteTournamentCommandHandler(ApplicationDbContext context)
+        public DeleteTournamentCommandHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult> Handle(DeleteTournamentCommand request, CancellationToken cancellationToken)
         {
-            var tournament = await _context.Tournaments.FindAsync(new object[] { request.Id }, cancellationToken);
+            var tournament = await _unitOfWork.Tournaments.GetByIdAsync(request.Id, cancellationToken);
             if (tournament == null)
             {
                 return OperationResult.NotFound("Tournament not found");
             }
 
-            _context.Tournaments.Remove(tournament);
-            await _context.SaveChangesAsync(cancellationToken);
+            _unitOfWork.Tournaments.Remove(tournament);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return OperationResult.Success();
         }

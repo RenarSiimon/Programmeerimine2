@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Infrastructure.Results;
 using System.Linq;
 using System.Threading;
@@ -16,16 +17,16 @@ namespace KooliProjekt.Application.Features.Tournaments.Queries
 
     public class GetTournamentDetailsQueryHandler : IRequestHandler<GetTournamentDetailsQuery, OperationResult<TournamentDto>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public GetTournamentDetailsQueryHandler(ApplicationDbContext context)
+        public GetTournamentDetailsQueryHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<TournamentDto>> Handle(GetTournamentDetailsQuery request, CancellationToken cancellationToken)
         {
-            var entity = await _context.Tournaments
+            var entity = await _unitOfWork.Tournaments.Get()
                 .Where(t => t.Id == request.Id)
                 .Select(t => new TournamentDto
                 {

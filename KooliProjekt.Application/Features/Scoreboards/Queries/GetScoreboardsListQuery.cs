@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using KooliProjekt.Application.Data;
+using KooliProjekt.Application.Data.Repositories;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using KooliProjekt.Application.Infrastructure.Paging;
@@ -20,16 +21,16 @@ namespace KooliProjekt.Application.Features.Scoreboards.Queries
 
     public class GetScoreboardsListQueryHandler : IRequestHandler<GetScoreboardsListQuery, OperationResult<PagedResult<ScoreboardDto>>>
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public GetScoreboardsListQueryHandler(ApplicationDbContext context)
+        public GetScoreboardsListQueryHandler(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<OperationResult<PagedResult<ScoreboardDto>>> Handle(GetScoreboardsListQuery request, CancellationToken cancellationToken)
         {
-            var query = _context.Scoreboards.AsQueryable();
+            var query = _unitOfWork.Scoreboards.Get();
             var pagedEntities = await query.ToPagedResultAsync(request.Page, request.PageSize, cancellationToken);
 
             var pagedResultDto = new PagedResult<ScoreboardDto>
